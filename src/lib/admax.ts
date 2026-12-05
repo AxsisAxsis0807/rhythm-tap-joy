@@ -68,16 +68,24 @@ function loadSdk(doc: Document, session: Session): void {
   script.charset = "utf-8";
   script.async = true;
 
-  script.addEventListener("load", () => {
-    session.state = "loaded";
-    // A successful script load is not proof that an advertisement was shown.
-    session.pending = null;
-  }, { once: true });
+  script.addEventListener(
+    "load",
+    () => {
+      session.state = "loaded";
+      // A successful script load is not proof that an advertisement was shown.
+      session.pending = null;
+    },
+    { once: true },
+  );
 
-  script.addEventListener("error", () => {
-    session.state = "failed";
-    cancelUnconsumedRequest(doc, session);
-  }, { once: true });
+  script.addEventListener(
+    "error",
+    () => {
+      session.state = "failed";
+      cancelUnconsumedRequest(doc, session);
+    },
+    { once: true },
+  );
 
   try {
     doc.head.appendChild(script);
