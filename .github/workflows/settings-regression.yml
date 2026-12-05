@@ -1,4 +1,4 @@
-name: Pulse Lane settings regression
+name: Pulse Lane regression including AdMax
 on:
   push:
     branches:
@@ -31,6 +31,15 @@ jobs:
         name: Vitest
         continue-on-error: true
         run: bun run test
+      - id: admax
+        name: Repeat AdMax lifecycle regressions five times and validate browser script
+        continue-on-error: true
+        run: |
+          node --check scripts/verify-admax.cjs
+          for i in 1 2 3 4 5; do
+            echo "AdMax regression pass $i"
+            bun run test tests/admax-banner.test.tsx
+          done
       - id: repeat
         name: Repeat input regressions three times
         continue-on-error: true
@@ -44,10 +53,14 @@ jobs:
         continue-on-error: true
         run: bun run build
       - id: lint
-        name: ESLint for changed settings-related files
+        name: ESLint for changed settings and AdMax files
         continue-on-error: true
         run: >-
           bunx eslint
+          src/lib/admax.ts
+          src/components/app/AdMaxBanner.tsx
+          tests/admax-banner.test.tsx
+          scripts/verify-admax.cjs
           src/game/settings.ts
           src/game/inputOverlayLayout.ts
           src/components/game/GameScreen.tsx
@@ -67,6 +80,7 @@ jobs:
         run: |
           test "${{ steps.typecheck.outcome }}" = "success"
           test "${{ steps.tests.outcome }}" = "success"
+          test "${{ steps.admax.outcome }}" = "success"
           test "${{ steps.repeat.outcome }}" = "success"
           test "${{ steps.build.outcome }}" = "success"
           test "${{ steps.lint.outcome }}" = "success"
