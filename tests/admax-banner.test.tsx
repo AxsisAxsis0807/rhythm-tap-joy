@@ -25,7 +25,9 @@ beforeEach(async () => {
   vi.stubGlobal(
     "ResizeObserver",
     class {
-      constructor(callback: ResizeObserverCallback) { resize = callback; }
+      constructor(callback: ResizeObserverCallback) {
+        resize = callback;
+      }
       observe() {}
       disconnect = disconnect;
     },
@@ -92,8 +94,9 @@ it("does not load SDK at 319px and loads the exact owner tag at 320px", async ()
   expect(scripts()[0].getAttribute("charset")).toBe("utf-8");
   expect(scripts()[0].getAttribute("type")).toBe("text/javascript");
   expect(scripts()[0].async).toBe(true);
-  expect(view.container.querySelector('[data-admax-host]')?.getAttribute("style"))
-    .toContain("width: 320px; height: 50px");
+  expect(view.container.querySelector("[data-admax-host]")?.getAttribute("style")).toContain(
+    "width: 320px; height: 50px",
+  );
 });
 
 it("queues before SDK execution, so an initial-load-only mock SDK can render", async () => {
@@ -129,7 +132,8 @@ it("keeps the SDK-owned DOM on Home/Profile revisit but removes it from excluded
   const view = render(<Banner key="home" />);
   await width();
   await sdkLoaded();
-  const firstSlot = slot(), firstFrame = firstSlot?.firstChild;
+  const firstSlot = slot();
+  const firstFrame = firstSlot?.firstChild;
   view.rerender(<button>Select / Play</button>);
   expect(slot()).toBeNull();
   view.rerender(<Banner key="profile" />);
@@ -193,9 +197,11 @@ it("does not start an SDK when the effect is cleaned up before its microtask", a
 
 it("two simultaneous placements cannot register duplicate IDs", async () => {
   const { attachAdMax } = await import("@/lib/admax");
-  const a = document.createElement("div"), b = document.createElement("div");
+  const a = document.createElement("div");
+  const b = document.createElement("div");
   document.body.append(a, b);
-  const stopA = attachAdMax(a), stopB = attachAdMax(b);
+  const stopA = attachAdMax(a);
+  const stopB = attachAdMax(b);
   await act(async () => {});
   expect(getArrayQueue()).toHaveLength(1);
   expect(a.querySelectorAll(".admax-ads")).toHaveLength(1);
@@ -218,12 +224,24 @@ it("shrink and restore during SDK loading do not keep a stale request", async ()
 });
 
 it("SDK network failure is terminal and never prevents existing controls", async () => {
-  const view = render(<><button>Play</button><Banner /></>);
+  const view = render(
+    <>
+      <button>Play</button>
+      <Banner />
+    </>,
+  );
   await width();
-  await act(async () => { scripts()[0].dispatchEvent(new Event("error")); });
+  await act(async () => {
+    scripts()[0].dispatchEvent(new Event("error"));
+  });
   expect(getArrayQueue()).toHaveLength(0);
   expect(view.getByRole("button", { name: "Play" })).toBeTruthy();
-  view.rerender(<><button>Play</button><Banner key="return" /></>);
+  view.rerender(
+    <>
+      <button>Play</button>
+      <Banner key="return" />
+    </>,
+  );
   await width();
   expect(scripts()).toHaveLength(1);
   expect(getArrayQueue()).toHaveLength(0);
@@ -234,7 +252,9 @@ it("post-load push failure stays isolated from the game and does not retry", asy
   await width();
   view.rerender(<button>Play</button>);
   await sdkLoaded();
-  postLoadPush.mockImplementation(() => { throw new Error("SDK push failure"); });
+  postLoadPush.mockImplementation(() => {
+    throw new Error("SDK push failure");
+  });
   view.rerender(<Banner key="return" />);
   await width();
   expect(postLoadPush).toHaveBeenCalledTimes(1);
@@ -247,7 +267,12 @@ it("disabled or ResizeObserver-unavailable placements never load the SDK", () =>
   const view = render(<Banner enabled={false} />);
   expect(view.container.innerHTML).toBe("");
   vi.stubGlobal("ResizeObserver", undefined);
-  view.rerender(<><button>Play</button><Banner /></>);
+  view.rerender(
+    <>
+      <button>Play</button>
+      <Banner />
+    </>,
+  );
   expect(scripts()).toHaveLength(0);
   expect(view.getByRole("button", { name: "Play" })).toBeTruthy();
 });
