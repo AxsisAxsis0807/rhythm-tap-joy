@@ -1,0 +1,58 @@
+name: Pulse Lane AdMax synthetic Chromium regression
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - src/lib/admax.ts
+      - src/components/app/AdMaxBanner.tsx
+      - src/components/app/RhythmHub.tsx
+      - scripts/verify-admax.cjs
+      - .github/workflows/admax-browser.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  synthetic-browser:
+    name: Chromium with synthetic AdMax SDK (never live ads)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install locked application dependencies
+        run: bun install --frozen-lockfile
+      - name: Install isolated temporary Playwright and Chromium
+        run: |
+          npm install --prefix /tmp/admax-browser-deps --no-audit --no-fund playwright@1.64.1
+          /tmp/admax-browser-deps/node_modules/.bin/playwright install --with-deps chromium
+      - name: Test Home, Profile, navigation, failures and fixed sizes with synthetic SDK
+        env:
+          NODE_PATH: /tmp/admax-browser-deps/node_modules
+        run: |
+          bun run dev -- --host 127.0.0.1 --port 5180 > /tmp/admax-vite.log 2>&1 &
+          APP_PID=$!
+          trap 'kill "$APP_PID" 2>/dev/null || true' EXIT
+          ready=0
+          for i in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:5180/ > /dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          if [ "$ready" != 1 ]; then
+            cat /tmp/admax-vite.log
+            exit 1
+          fi
+          CHROMIUM_PATH="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
+          export CHROMIUM_PATH
+          node scripts/verify-admax.cjs
+      - name: Upload synthetic test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: admax-synthetic-browser-evidence
+          path: work/admax/browser-results.json
+          if-no-files-found: ignore
