@@ -1,4 +1,4 @@
-name: Pulse Lane settings regression
+name: Pulse Lane regression including AdMax
 on:
   push:
     branches:
@@ -44,10 +44,14 @@ jobs:
         continue-on-error: true
         run: bun run build
       - id: lint
-        name: ESLint for changed settings-related files
+        name: ESLint for changed settings and AdMax files
         continue-on-error: true
         run: >-
           bunx eslint
+          src/lib/admax.ts
+          src/components/app/AdMaxBanner.tsx
+          tests/admax-banner.test.tsx
+          scripts/verify-admax.cjs
           src/game/settings.ts
           src/game/inputOverlayLayout.ts
           src/components/game/GameScreen.tsx
