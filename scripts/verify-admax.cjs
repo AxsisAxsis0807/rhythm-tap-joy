@@ -172,6 +172,8 @@ async function measure(page, key, mode, viewport, screen, fits) {
           }
           await page.getByRole("button", { name: "ホーム", exact: true }).click();
           if (mode === "success" && fits) {
+            // React commits first; ResizeObserver reattaches the shared slot later.
+            await page.locator(".admax-ads").waitFor();
             assert.equal(
               await first.evaluate((e) => e === document.querySelector(".admax-ads")),
               true,
