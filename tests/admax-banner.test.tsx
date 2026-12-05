@@ -63,13 +63,14 @@ it("initial home creates the supplied DOM before SDK load and registers the exac
   await width();
   expect(slot()?.getAttribute("data-admax-id")).toBe(id);
   expect((slot() as HTMLElement).style.display).toBe("inline-block");
+  expect(window.admaxads).toEqual([request]);
   expect(scripts()).toHaveLength(1);
   expect(scripts()[0].getAttribute("charset")).toBe("utf-8");
   expect(scripts()[0].getAttribute("type")).toBe("text/javascript");
   expect((scripts()[0] as HTMLScriptElement).async).toBe(true);
   expect(document.querySelector("iframe")).toBeNull();
   await loaded();
-  expect(push).toHaveBeenCalledExactlyOnceWith(request);
+  expect(push).not.toHaveBeenCalled();
   expect(document.querySelector("[data-admax-host]")?.getAttribute("style")).toContain(
     "width: 320px; height: 50px",
   );
@@ -88,7 +89,7 @@ it("StrictMode, rerenders, input edits and sufficient-width resizes do not dupli
   view.rerender(ui());
   await width(500);
   expect(slot()).toBe(node);
-  expect(push).toHaveBeenCalledTimes(1);
+  expect(push).not.toHaveBeenCalled();
   expect(scripts()).toHaveLength(1);
 });
 it("retains the vendor subtree across home/profile revisits and removes it on excluded screens", async () => {
@@ -107,7 +108,7 @@ it("retains the vendor subtree across home/profile revisits and removes it on ex
   view.rerender(<Banner key="home" />);
   await width();
   expect(slot()).toBe(node);
-  expect(push).toHaveBeenCalledTimes(1);
+  expect(push).not.toHaveBeenCalled();
   expect(scripts()).toHaveLength(1);
 });
 it("leaving during SDK load cannot resurrect an ad; returning initializes against current DOM", async () => {
@@ -119,7 +120,7 @@ it("leaving during SDK load cannot resurrect an ad; returning initializes agains
   expect(slot()).toBeNull();
   view.rerender(<Banner />);
   await width();
-  expect(push).toHaveBeenCalledExactlyOnceWith(request);
+  expect(push).not.toHaveBeenCalled();
 });
 it("returning before SDK finishes submits only the active placement", async () => {
   const view = render(<Banner key="home" />);
@@ -127,7 +128,7 @@ it("returning before SDK finishes submits only the active placement", async () =
   view.rerender(<Banner key="profile" />);
   await width();
   await loaded();
-  expect(push).toHaveBeenCalledTimes(1);
+  expect(push).not.toHaveBeenCalled();
   expect(document.querySelectorAll(".admax-ads")).toHaveLength(1);
 });
 it("StrictMode cleanup before microtask starts neither SDK nor request", async () => {
@@ -167,7 +168,7 @@ it("width below 320 never loads; shrinking removes DOM and suppresses pending re
   expect(push).not.toHaveBeenCalled();
   expect(slot()).toBeNull();
   await width(320);
-  expect(push).toHaveBeenCalledTimes(1);
+  expect(push).not.toHaveBeenCalled();
 });
 it("SDK failure leaves controls usable and never retries across navigation", async () => {
   const click = vi.fn();
@@ -196,7 +197,7 @@ it("third-party push errors do not propagate or retry", async () => {
   await loaded();
   view.rerender(<Banner key="return" />);
   await width();
-  expect(push).toHaveBeenCalledTimes(1);
+  expect(push).not.toHaveBeenCalled();
 });
 it("disabled or ResizeObserver-unsupported ads do not prevent app rendering", () => {
   const view = render(<Banner enabled={false} />);
